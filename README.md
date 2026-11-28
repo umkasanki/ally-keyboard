@@ -12,9 +12,9 @@
 </p>
 
 <p align="center">
-  <a href="https://umkasanki.github.io/ally-tools/keyboard.html"><b>Website</b></a> ·
-  <a href="https://umkasanki.github.io/ally-tools/install.html?app=keyboard">Installation guide</a> ·
-  <a href="https://umkasanki.github.io/ally-tools/">Ally Tools</a>
+  <a href="https://allytools.app/keyboard.html"><b>Website</b></a> ·
+  <a href="https://allytools.app/install.html?app=keyboard">Installation guide</a> ·
+  <a href="https://allytools.app/">Ally Tools</a>
 </p>
 
 <p align="center">
