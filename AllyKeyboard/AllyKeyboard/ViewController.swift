@@ -1756,18 +1756,18 @@ class ViewController: NSViewController {
         }
     }
 
-    /// Copy the current selection and open it in Google Translate (auto → Russian).
+    /// Copy the current selection and open it in Google Translate, into the system language.
     private func translateSelection() {
         let pb = NSPasteboard.general
         let previousChange = pb.changeCount
         KeySender.send("Cmd+C")   // copy the current selection
         // Give the frontmost app a moment to write the selection to the pasteboard.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            // Into the user's own language: the first one in System Settings → Language & Region.
             guard pb.changeCount != previousChange,
                   let text = pb.string(forType: .string),
-                  !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  let encoded = text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-                  let url = URL(string: "https://translate.google.com/?sl=auto&tl=ru&op=translate&text=\(encoded)")
+                  let url = TranslateLink.url(for: text,
+                                              preferredLanguage: Locale.preferredLanguages.first ?? "en")
             else { return }
             NSWorkspace.shared.open(url)
         }
