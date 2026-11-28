@@ -12,6 +12,12 @@
 </p>
 
 <p align="center">
+  <a href="https://umkasanki.github.io/ally-tools/keyboard.html"><b>Website</b></a> ·
+  <a href="https://umkasanki.github.io/ally-tools/install.html?app=keyboard">Installation guide</a> ·
+  <a href="https://umkasanki.github.io/ally-tools/">Ally Tools</a>
+</p>
+
+<p align="center">
   <img src="docs/images/keyboard.png" width="680" alt="AllyKeyboard with the Extended layout">
 </p>
 
