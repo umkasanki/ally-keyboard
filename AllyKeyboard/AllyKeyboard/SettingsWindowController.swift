@@ -707,9 +707,10 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
         themePopup.action = #selector(themeChanged(_:))
 
         return pane([
-            .wide(loginCheck),
+            .setting("Startup", loginCheck),
             .wide(collapsedCheck),
-            .wide(captureCheck),
+            .gap,
+            .setting("Screenshots", captureCheck),
             .note("The keyboard stays on screen but is left out of every capture, "
                   + "screen sharing included. Turn it off to photograph the keyboard."),
             .gap,
