@@ -252,3 +252,7 @@ The roadmap and its history are in [`PLAN.md`](PLAN.md).
 
 Inspired by **[Hot Virtual Keyboard](https://hot-virtual-keyboard.com/)** — the Windows on-screen keyboard this one follows.  
 Made for daily use with a head tracker; personal project, not on the App Store.
+
+## License
+
+[MIT](LICENSE)
