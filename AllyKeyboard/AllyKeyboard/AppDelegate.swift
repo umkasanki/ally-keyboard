@@ -180,6 +180,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Hide the keyboard and show the floating launcher in its place.
     func hideKeyboard(animated: Bool = true) {
+        // An armed ⌘ would stay held in the system with nothing on screen to
+        // show it or to let it go.
+        keyboardViewController()?.disarmModifiers()
         launcher?.show()
         guard let panel = keyboardPanel() else { return }
         panel.animationBehavior = .none
@@ -313,9 +316,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return layoutEditor?.shouldQuit() == false ? .terminateCancel : .terminateNow
     }
 
-    // Never leave ⇧ held in the system behind us, nor a word unsaved.
+    // Never leave a modifier held in the system behind us, nor a word unsaved.
     func applicationWillTerminate(_ notification: Notification) {
         KeySender.holdShift(false)
+        KeySender.holdModifiers([])
         settingsWindow?.applyLearnedWordsEdit()
         keyboardViewController()?.saveVocabularyNow()
     }

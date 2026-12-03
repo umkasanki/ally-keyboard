@@ -68,6 +68,9 @@ half-height arrows — with AllyKeyboard's suggestions and its one-button hiding
   full-screen apps included.
 - **Sticky modifiers** — ⇧ ⌃ ⌥ ⌘ and **fn** arm the next key and light up red;
   no holding two keys at once.
+- **Modifier clicks** — an armed ⇧ makes the next click a ⇧-click; ⌘ ⌥ ⌃ stay
+  down for click after click until tapped again: arm ⌘ and click files 1, 3
+  and 7 to select all three.
 - **Large keys, quiet chrome** — letters bright, service keys dimmed until the
   pointer is on them; a pointing-hand cursor over every key.
 - **Drag any key to move the keyboard**; a plain click still types.

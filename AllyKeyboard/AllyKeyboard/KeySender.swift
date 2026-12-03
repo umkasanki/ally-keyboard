@@ -293,12 +293,37 @@ enum KeySender {
     /// selection to where it lands — the macOS way to select between two points.
     static func holdShift(_ on: Bool) {
         guard on != isHoldingShift else { return }
-        if on {
-            heldByKeyboard.insert(leftShift)
-            deliver(modifierEvent(leftShift, down: true, flags: .maskShift))
-        } else {
-            heldByKeyboard.remove(leftShift)
-            deliver(modifierEvent(leftShift, down: false, flags: []))
+        if on { heldByKeyboard.insert(leftShift) } else { heldByKeyboard.remove(leftShift) }
+        deliver(modifierEvent(leftShift, down: on, flags: heldFlags))
+    }
+
+    // MARK: - ⌘ ⌥ ⌃ held for clicks
+
+    /// The armed modifiers that also mean something to a click: ⌘-click adds a
+    /// file to the selection, ⌥-click and ⌃-click have their own meanings.
+    private static let clickModifiers: [(flag: CGEventFlags, code: CGKeyCode)] = [
+        (.maskCommand, 55), (.maskAlternate, 58), (.maskControl, 59),
+    ]
+
+    /// Every flag this keyboard is holding down, for the events that change them.
+    private static var heldFlags: CGEventFlags {
+        var flags: CGEventFlags = []
+        if heldByKeyboard.contains(leftShift) { flags.insert(.maskShift) }
+        for (flag, code) in clickModifiers where heldByKeyboard.contains(code) { flags.insert(flag) }
+        return flags
+    }
+
+    /// Holds exactly these of ⌘ ⌥ ⌃ down in the system, so that clicks from the
+    /// head mouse arrive with them: arm ⌘ and click files 1, 3 and 7 to select
+    /// all three, then tap ⌘ again to let it go. Asked for on 2026-12-03,
+    /// in this form: unlike ⇧, a click does not spend them, only a key or a
+    /// second tap does; the lit key shows they are still down.
+    static func holdModifiers(_ wanted: CGEventFlags) {
+        for (flag, code) in clickModifiers {
+            let want = wanted.contains(flag)
+            guard want != heldByKeyboard.contains(code) else { continue }
+            if want { heldByKeyboard.insert(code) } else { heldByKeyboard.remove(code) }
+            deliver(modifierEvent(code, down: want, flags: heldFlags))
         }
     }
 

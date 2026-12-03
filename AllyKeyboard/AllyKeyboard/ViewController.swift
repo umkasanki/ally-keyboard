@@ -688,6 +688,9 @@ class ViewController: NSViewController {
 
     /// Write the vocabulary — the words offered now, nothing typed only once
     /// or twice — and drop what has faded away. Also called at quit.
+    /// Lets go of armed ⇧ ⌘ ⌥ ⌃ fn, here and in the system.
+    func disarmModifiers() { clearOneShotModifiers() }
+
     func saveVocabularyNow() {
         vocabularySave?.invalidate()
         vocabularySave = nil
@@ -1006,7 +1009,17 @@ class ViewController: NSViewController {
         return 1.0
     }
 
-    private var activeModifiers: Set<String> = []
+    private var activeModifiers: Set<String> = [] {
+        didSet { holdArmedModifiers() }
+    }
+
+    /// ⌘ ⌥ ⌃ stay held in the system while they are armed, for clicks outside
+    /// the keyboard (see `KeySender.holdModifiers`). A click on the keyboard
+    /// lets them go while it lasts, so the key it presses gets only its own.
+    private func holdArmedModifiers() {
+        KeySender.holdModifiers(eventFlags(from: activeModifiers)
+            .intersection([.maskCommand, .maskAlternate, .maskControl]))
+    }
     private var modifierButtons: [String: [KeyButton]] = [:]
     private var langSwitchButtons: [KeyButton] = []
 
@@ -1364,6 +1377,8 @@ class ViewController: NSViewController {
     // MARK: - Actions
 
     @objc private func keyPressed(_ sender: NSButton) {
+        // Whatever the key did, ⌘ ⌥ ⌃ are held again if they are still armed.
+        defer { holdArmedModifiers() }
         // Ignore the stray click a head tracker emits at the end of a drag that just moved the window.
         if Date().timeIntervalSince(KeyButton.lastWindowDragEnd) < Double(settings.dragCooldownMs) / 1000 { return }
 
@@ -1980,6 +1995,7 @@ class ViewController: NSViewController {
             // A click on the keyboard lets go of the system ⇧; the Shift key's
             // own action takes it again if it is turning ⇧ on.
             KeySender.holdShift(false)
+            KeySender.holdModifiers([])
             // A click in another of our windows — the App Switcher, a phrase
             // in the balloon, Settings — may move the caret: the auto space is
             // no longer known to be before it. Keys on the keyboard decide for
@@ -1989,11 +2005,19 @@ class ViewController: NSViewController {
             return event
         }
         // A click elsewhere went down as a ⇧-click; once it is up, ⇧ is spent.
+        // ⌘ ⌥ ⌃ are not: they stay on, lit, for click after click, until
+        // tapped again or spent by a key (see `KeySender.holdModifiers`).
         let shiftClick = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp]) { [weak self] _ in
             guard let self, KeySender.isHoldingShift else { return }
             self.isShifted = false
         }
-        clickMonitors = [global, local, shiftClick].compactMap { $0 }
+        // A click on the keyboard that pressed no key (its bar, its background,
+        // a drag) still let ⌘ ⌥ ⌃ go: take them again once it is over.
+        let localUp = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp]) { [weak self] event in
+            DispatchQueue.main.async { self?.holdArmedModifiers() }
+            return event
+        }
+        clickMonitors = [global, local, shiftClick, localUp].compactMap { $0 }
         // Another application came to the front — the App Switcher, Translate
         // opening the browser, ⌘Tab, the Dock: what is typed next goes
         // elsewhere, so the word is left, as by a click.
