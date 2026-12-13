@@ -71,10 +71,15 @@ final class LauncherWindowController {
 
     func setOpacity(_ alpha: CGFloat) {
         baseAlpha = alpha
-        window.alphaValue = baseAlpha * dimFactor
+        // Through the animator with no duration: a plain set would be undone
+        // by a fade still running toward the old value.
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0
+            window.animator().alphaValue = baseAlpha * dimFactor
+        }
     }
 
-    /// Fade for a full-screen film (`factor` below 1) or come back (1).
+    /// Fade (`factor` below 1) or come back (1).
     func setDim(_ factor: CGFloat, duration: TimeInterval) {
         dimFactor = factor
         NSAnimationContext.runAnimationGroup { ctx in

@@ -247,6 +247,28 @@ final class SettingsTests: XCTestCase {
         XCTAssertFalse(store.load().hideFromCapture)
     }
 
+    func testFadeSettingsDefaultOnDecodeLegacyAndClampTheDelay() throws {
+        let fresh = Settings()
+        XCTAssertTrue(fresh.fadeDuringVideo)
+        XCTAssertTrue(fresh.fadeWhenIdle)
+        XCTAssertEqual(fresh.idleFadeMinutes, 5)
+        let legacy = try JSONDecoder().decode(Settings.self, from: Data(#"{"sizePercent":100}"#.utf8))
+        XCTAssertTrue(legacy.fadeDuringVideo)
+        XCTAssertTrue(legacy.fadeWhenIdle)
+        XCTAssertEqual(legacy.idleFadeMinutes, 5)
+        let wild = try JSONDecoder().decode(Settings.self, from: Data(#"{"idleFadeMinutes":500}"#.utf8))
+        XCTAssertEqual(wild.idleFadeMinutes, 60)
+        var s = Settings(fadeDuringVideo: false, fadeWhenIdle: false, idleFadeMinutes: 12)
+        s.idleFadeMinutes = 0
+        XCTAssertEqual(s.idleFadeMinutes, 1)
+        let store = SettingsStore(defaults: freshDefaults(), key: "s")
+        store.save(s)
+        let back = store.load()
+        XCTAssertFalse(back.fadeDuringVideo)
+        XCTAssertFalse(back.fadeWhenIdle)
+        XCTAssertEqual(back.idleFadeMinutes, 1)
+    }
+
     private func freshDefaults() -> UserDefaults {
         let name = "test.allykeyboard.\(UUID().uuidString)"
         let d = UserDefaults(suiteName: name)!

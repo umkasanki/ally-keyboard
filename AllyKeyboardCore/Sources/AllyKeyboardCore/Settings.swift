@@ -18,6 +18,7 @@ public struct Settings: Codable, Equatable {
     public static let launcherWidthRange = 30...200
     /// Allowed floating-launcher opacity, in percent.
     public static let launcherOpacityRange = 20...100
+    public static let idleFadeMinutesRange = 1...60
     /// Allowed top-bar height, in points.
     public static let topBarHeightRange = 20...40
     /// Allowed bottom-bar (drag handle) height, in points.
@@ -142,6 +143,15 @@ public struct Settings: Codable, Equatable {
     /// almost away until the pointer comes to them.
     public var fadeDuringVideo: Bool
 
+    /// Fade the keyboard and the launcher almost away after the pointer has
+    /// stood still for `idleFadeMinutes`; any movement brings them back.
+    public var fadeWhenIdle: Bool
+
+    /// How long the pointer must stand still before `fadeWhenIdle` fades.
+    public var idleFadeMinutes: Int {
+        didSet { idleFadeMinutes = Settings.clampIdleFadeMinutes(idleFadeMinutes) }
+    }
+
     /// Show and hide the keyboard with a slide up from below. With neither this
     /// nor `showHideFade`, it appears and hides at once.
     public var showHideSlide: Bool
@@ -204,6 +214,8 @@ public struct Settings: Codable, Equatable {
                 startCollapsed: Bool = false,
                 hideFromCapture: Bool = true,
                 fadeDuringVideo: Bool = true,
+                fadeWhenIdle: Bool = true,
+                idleFadeMinutes: Int = 5,
                 activeLayoutID: UUID = KeyboardLayout.standardID,
                 showHideSlide: Bool = true,
                 showHideFade: Bool = true,
@@ -225,6 +237,8 @@ public struct Settings: Codable, Equatable {
         self.startCollapsed = startCollapsed
         self.hideFromCapture = hideFromCapture
         self.fadeDuringVideo = fadeDuringVideo
+        self.fadeWhenIdle = fadeWhenIdle
+        self.idleFadeMinutes = Settings.clampIdleFadeMinutes(idleFadeMinutes)
         self.activeLayoutID = activeLayoutID
         self.showHideSlide = showHideSlide
         self.showHideFade = showHideFade
@@ -255,6 +269,10 @@ public struct Settings: Codable, Equatable {
 
     public static func clampLauncherWidth(_ width: Int) -> Int {
         min(launcherWidthRange.upperBound, max(launcherWidthRange.lowerBound, width))
+    }
+
+    public static func clampIdleFadeMinutes(_ minutes: Int) -> Int {
+        min(idleFadeMinutesRange.upperBound, max(idleFadeMinutesRange.lowerBound, minutes))
     }
 
     public static func clampLauncherOpacity(_ percent: Int) -> Int {
@@ -305,7 +323,7 @@ public struct Settings: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case sizePercent, showSuggestions, learnWords, suggestNextWord, spaceAfterSuggestion, savedPhrases, launcherWidth, launcherOpacityPercent,
              topBarShow, topBarHeight, bottomBarShow, bottomBarHeight,
-             dragToMove, dragCooldownMs, startCollapsed, hideFromCapture, fadeDuringVideo, activeLayoutID, showHideSlide, showHideFade, theme,
+             dragToMove, dragCooldownMs, startCollapsed, hideFromCapture, fadeDuringVideo, fadeWhenIdle, idleFadeMinutes, activeLayoutID, showHideSlide, showHideFade, theme,
              appPanelIconSize, appPanelOpacityPercent, appPanelHiddenApps, appPanelAutoHideSeconds,
              appPanelHoverZoom, appPanelOutlineWidth, appPanelOutlineGap,
              appPanelIconSpacing, appPanelEdgeSpacing
@@ -330,6 +348,8 @@ public struct Settings: Codable, Equatable {
         self.startCollapsed = try c.decodeIfPresent(Bool.self, forKey: .startCollapsed) ?? false
         self.hideFromCapture = try c.decodeIfPresent(Bool.self, forKey: .hideFromCapture) ?? true
         self.fadeDuringVideo = try c.decodeIfPresent(Bool.self, forKey: .fadeDuringVideo) ?? true
+        self.fadeWhenIdle = try c.decodeIfPresent(Bool.self, forKey: .fadeWhenIdle) ?? true
+        self.idleFadeMinutes = Settings.clampIdleFadeMinutes(try c.decodeIfPresent(Int.self, forKey: .idleFadeMinutes) ?? 5)
         // Settings saved before there were layouts have no layout at all:
         // that keyboard is Extended, key for key, so an update keeps it.
         // Every save since writes the field (Standard included), so only those

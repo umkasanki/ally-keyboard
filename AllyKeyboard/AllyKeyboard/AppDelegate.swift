@@ -18,10 +18,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController?
     private var layoutEditor: LayoutEditorWindowController?
     private var launcher: LauncherWindowController?
-    /// Fades the keyboard and the launcher while a film plays full screen.
-    private let videoDimmer = VideoDimmer()
+    /// Fades the keyboard and the launcher while a film plays full screen or
+    /// nobody is at the Mac.
+    private let dimmer = AutoDimmer()
     /// How opaque the keyboard is when shown: faded while a film plays.
-    private var keyboardAlpha: CGFloat { videoDimmer.isDimmed ? VideoDimmer.fadedAlpha : 1 }
+    private var keyboardAlpha: CGFloat { dimmer.isDimmed ? AutoDimmer.fadedAlpha : 1 }
 
     // App Nap off, as AllyClicker and SmartNav Lite do. The keyboard has no Dock
     // icon and is never the active application — exactly what App Nap looks for —
@@ -69,8 +70,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                                             alpha: CGFloat(s.launcherAlpha)) { [weak self] in
             self?.showKeyboard()
         }
-        videoDimmer.onChange = { [weak self] dimmed in self?.applyVideoDim(dimmed) }
-        videoDimmer.isEnabled = s.fadeDuringVideo
+        dimmer.onChange = { [weak self] dimmed in self?.applyDim(dimmed) }
+        dimmer.fadesDuringVideo = s.fadeDuringVideo
+        dimmer.fadesWhenIdle = s.fadeWhenIdle
+        dimmer.idleDelay = TimeInterval(s.idleFadeMinutes * 60)
 
         // Start hidden when launched at login, or when "start collapsed" is enabled.
         if LoginItem.isEnabled || s.startCollapsed {
@@ -182,6 +185,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }, completionHandler: { [weak self] in
             guard let self, self.showHideGeneration == generation else { return }
             self.restingOrigin = nil
+            // The fade may have changed while the keyboard slid in, and
+            // `applyDim` leaves a sliding keyboard alone: catch up now.
+            if panel.alphaValue != self.keyboardAlpha { self.applyDim(self.dimmer.isDimmed) }
         })
     }
 
@@ -226,21 +232,28 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if keyboardWanted ?? (keyboardPanel()?.isVisible == true) { hideKeyboard() } else { showKeyboard() }
     }
 
-    /// Fade the keyboard and the launcher for a film, or bring them back.
-    /// A keyboard mid-way through showing or hiding is left to that animation,
-    /// which ends at `keyboardAlpha` itself.
-    private func applyVideoDim(_ dimmed: Bool) {
-        let factor: CGFloat = dimmed ? VideoDimmer.fadedAlpha : 1
-        launcher?.setDim(factor, duration: VideoDimmer.transition)
+    /// Fade the keyboard, its word balloon and the launcher, or bring them back.
+    /// A keyboard mid-way through showing or hiding is left to that animation;
+    /// a show catches up when it ends.
+    private func applyDim(_ dimmed: Bool) {
+        let factor: CGFloat = dimmed ? AutoDimmer.fadedAlpha : 1
+        launcher?.setDim(factor, duration: AutoDimmer.transition)
+        keyboardViewController()?.setDim(factor, duration: AutoDimmer.transition)
         guard let panel = keyboardPanel(), panel.isVisible, restingOrigin == nil else { return }
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = VideoDimmer.transition
+            ctx.duration = AutoDimmer.transition
             panel.animator().alphaValue = factor
         }
     }
 
     /// Turn the full-screen video fade on or off live (called from Settings).
-    func updateFadeDuringVideo(_ on: Bool) { videoDimmer.isEnabled = on }
+    func updateFadeDuringVideo(_ on: Bool) { dimmer.fadesDuringVideo = on }
+
+    /// Turn the idle fade on or off live (called from Settings).
+    func updateFadeWhenIdle(_ on: Bool) { dimmer.fadesWhenIdle = on }
+
+    /// Apply a new inactivity delay live (called from Settings).
+    func updateIdleFadeMinutes(_ minutes: Int) { dimmer.idleDelay = TimeInterval(minutes * 60) }
 
     /// Apply a new launcher width live (called from Settings).
     func updateLauncherWidth(_ width: Int) { launcher?.setWidth(CGFloat(width)) }
@@ -387,6 +400,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             currentStartCollapsed: vc.currentStartCollapsed,
             currentHideFromCapture: vc.currentHideFromCapture,
             currentFadeDuringVideo: vc.currentFadeDuringVideo,
+            currentFadeWhenIdle: vc.currentFadeWhenIdle,
+            currentIdleFadeMinutes: vc.currentIdleFadeMinutes,
             currentShowHideSlide: vc.currentShowHideSlide,
             currentShowHideFade: vc.currentShowHideFade,
             currentTheme: vc.currentTheme,
@@ -418,6 +433,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             onFadeDuringVideoChange: { [weak vc, weak self] on in
                 vc?.applyFadeDuringVideo(on)
                 self?.updateFadeDuringVideo(on)
+            },
+            onFadeWhenIdleChange: { [weak vc, weak self] on in
+                vc?.applyFadeWhenIdle(on)
+                self?.updateFadeWhenIdle(on)
+            },
+            onIdleFadeMinutesChange: { [weak vc, weak self] minutes in
+                vc?.applyIdleFadeMinutes(minutes)
+                self?.updateIdleFadeMinutes(minutes)
             },
             onShowHideSlideChange: { [weak vc] on in vc?.applyShowHideSlide(on) },
             onShowHideFadeChange: { [weak vc] on in vc?.applyShowHideFade(on) },

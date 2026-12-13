@@ -606,6 +606,20 @@ class ViewController: NSViewController {
 
     var currentFadeDuringVideo: Bool { settings.fadeDuringVideo }
 
+    var currentFadeWhenIdle: Bool { settings.fadeWhenIdle }
+
+    var currentIdleFadeMinutes: Int { settings.idleFadeMinutes }
+
+    func applyIdleFadeMinutes(_ minutes: Int) {
+        settings.idleFadeMinutes = minutes
+        settingsStore.save(settings)
+    }
+
+    func applyFadeWhenIdle(_ on: Bool) {
+        settings.fadeWhenIdle = on
+        settingsStore.save(settings)
+    }
+
     func applyFadeDuringVideo(_ on: Bool) {
         settings.fadeDuringVideo = on
         settingsStore.save(settings)
@@ -1878,6 +1892,21 @@ class ViewController: NSViewController {
 
     // MARK: - Suggestion panel (docked outside the keyboard)
 
+    /// The fade the app puts on its windows (1 = none), so a word balloon made
+    /// while the keyboard is faded is faded too.
+    private var dimAlpha: CGFloat = 1
+
+    /// Fade the word balloon with the keyboard (the keyboard itself is faded by
+    /// the app delegate, together with its show/hide animation).
+    func setDim(_ alpha: CGFloat, duration: TimeInterval) {
+        dimAlpha = alpha
+        guard let panel = suggestionPanel else { return }
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = duration
+            panel.animator().alphaValue = alpha
+        }
+    }
+
     private func ensureSuggestionPanel() -> NSPanel {
         if let panel = suggestionPanel { return panel }
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: keyHeight + padding),
@@ -1900,6 +1929,7 @@ class ViewController: NSViewController {
         bar.wantsLayer = true
         bar.onSelect = { [weak self] item in self?.balloonSelected(item) }
         panel.contentView = bar
+        panel.alphaValue = dimAlpha
         suggestionPanel = panel
         return panel
     }

@@ -71,8 +71,10 @@ half-height arrows — with AllyKeyboard's suggestions and its one-button hiding
 - **Modifier clicks** — an armed ⇧ makes the next click a ⇧-click; ⌘ ⌥ ⌃ stay
   down for click after click until tapped again: arm ⌘ and click files 1, 3
   and 7 to select all three.
-- **Out of the way of films** — while a video plays full screen, the keyboard
-  and the launcher fade almost away; point at them to bring them back.
+- **Out of the way when not in use** — after a few minutes with no pointer
+  movement (5 by default, set in Settings) the keyboard and the launcher fade
+  almost away, and any movement brings them back. While a video plays full
+  screen they fade too, and come back only when you point at them.
 - **Large keys, quiet chrome** — letters bright, service keys dimmed until the
   pointer is on them; a pointing-hand cursor over every key.
 - **Drag any key to move the keyboard**; a plain click still types.

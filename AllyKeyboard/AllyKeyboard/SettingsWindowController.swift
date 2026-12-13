@@ -33,6 +33,9 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
     private let onStartCollapsedChange: (Bool) -> Void
     private let onHideFromCaptureChange: (Bool) -> Void
     private let onFadeDuringVideoChange: (Bool) -> Void
+    private let onFadeWhenIdleChange: (Bool) -> Void
+    private let onIdleFadeMinutesChange: (Int) -> Void
+    private var idleMinutesField: NSTextField!
     private let onShowHideSlideChange: (Bool) -> Void
     private let onShowHideFadeChange: (Bool) -> Void
     private let onThemeChange: (String) -> Void
@@ -91,6 +94,8 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
          currentStartCollapsed: Bool,
          currentHideFromCapture: Bool,
          currentFadeDuringVideo: Bool,
+         currentFadeWhenIdle: Bool,
+         currentIdleFadeMinutes: Int,
          currentShowHideSlide: Bool,
          currentShowHideFade: Bool,
          currentTheme: String,
@@ -120,6 +125,8 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
          onStartCollapsedChange: @escaping (Bool) -> Void,
          onHideFromCaptureChange: @escaping (Bool) -> Void,
          onFadeDuringVideoChange: @escaping (Bool) -> Void,
+         onFadeWhenIdleChange: @escaping (Bool) -> Void,
+         onIdleFadeMinutesChange: @escaping (Int) -> Void,
          onShowHideSlideChange: @escaping (Bool) -> Void,
          onShowHideFadeChange: @escaping (Bool) -> Void,
          onThemeChange: @escaping (String) -> Void,
@@ -149,6 +156,8 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
         self.onStartCollapsedChange = onStartCollapsedChange
         self.onHideFromCaptureChange = onHideFromCaptureChange
         self.onFadeDuringVideoChange = onFadeDuringVideoChange
+        self.onFadeWhenIdleChange = onFadeWhenIdleChange
+        self.onIdleFadeMinutesChange = onIdleFadeMinutesChange
         self.onShowHideSlideChange = onShowHideSlideChange
         self.onShowHideFadeChange = onShowHideFadeChange
         self.onThemeChange = onThemeChange
@@ -197,6 +206,8 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
                 currentStartCollapsed: currentStartCollapsed,
                 currentHideFromCapture: currentHideFromCapture,
                 currentFadeDuringVideo: currentFadeDuringVideo,
+                currentFadeWhenIdle: currentFadeWhenIdle,
+                currentIdleFadeMinutes: currentIdleFadeMinutes,
                 currentTheme: currentTheme,
                 currentShowHideSlide: currentShowHideSlide,
                 currentShowHideFade: currentShowHideFade,
@@ -225,7 +236,8 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
                          currentBottomBarShow: Bool, currentBottomBarHeight: Int,
                          currentDragToMove: Bool, currentDragCooldownMs: Int,
                          currentStartCollapsed: Bool, currentHideFromCapture: Bool,
-                         currentFadeDuringVideo: Bool,
+                         currentFadeDuringVideo: Bool, currentFadeWhenIdle: Bool,
+                         currentIdleFadeMinutes: Int,
                          currentTheme: String,
                          currentShowHideSlide: Bool, currentShowHideFade: Bool,
                          currentAppPanelIcon: Int, currentAppPanelOpacity: Int,
@@ -243,6 +255,8 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
                                        currentStartCollapsed: currentStartCollapsed,
                                        currentHideFromCapture: currentHideFromCapture,
                                        currentFadeDuringVideo: currentFadeDuringVideo,
+                                       currentFadeWhenIdle: currentFadeWhenIdle,
+                                       currentIdleFadeMinutes: currentIdleFadeMinutes,
                                        currentTheme: currentTheme)
 
         let bars = NSTabViewItem(identifier: "bars")
@@ -678,6 +692,7 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
 
     private func makeGeneralView(currentPercent: Int, currentStartCollapsed: Bool,
                                  currentHideFromCapture: Bool, currentFadeDuringVideo: Bool,
+                                 currentFadeWhenIdle: Bool, currentIdleFadeMinutes: Int,
                                  currentTheme: String) -> NSView {
         let loginCheck = NSButton(checkboxWithTitle: "Launch at login (starts hidden)",
                                   target: self, action: #selector(loginToggled(_:)))
@@ -694,6 +709,12 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
         let videoCheck = NSButton(checkboxWithTitle: "Fade during full-screen video",
                                   target: self, action: #selector(fadeDuringVideoToggled(_:)))
         videoCheck.state = currentFadeDuringVideo ? .on : .off
+
+        let idleCheck = NSButton(checkboxWithTitle: "Fade when inactive",
+                                 target: self, action: #selector(fadeWhenIdleToggled(_:)))
+        idleCheck.state = currentFadeWhenIdle ? .on : .off
+        idleMinutesField = numberField(value: currentIdleFadeMinutes, range: Settings.idleFadeMinutesRange,
+                                       action: #selector(idleMinutesFieldChanged(_:)))
 
         let fmt = NumberFormatter()
         fmt.numberStyle = .none
@@ -726,7 +747,13 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
             .note("The keyboard stays on screen but is left out of every capture, "
                   + "screen sharing included. Turn it off to photograph the keyboard."),
             .gap,
-            .setting("Video", videoCheck),
+            .setting("Fading", idleCheck),
+            .setting("Inactive after", stepperRow(field: idleMinutesField, unit: "min",
+                                                  minus: #selector(idleMinutesMinus),
+                                                  plus: #selector(idleMinutesPlus))),
+            .note("The keyboard and the launcher fade almost away when the pointer has "
+                  + "not moved for this long. Moving it brings them back at once."),
+            .wide(videoCheck),
             .note("While a film plays full screen, the keyboard and the launcher fade "
                   + "almost away. Point at them to bring them back; they fade again "
                   + "30 seconds later."),
@@ -1025,6 +1052,20 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
 
     @objc private func fadeDuringVideoToggled(_ sender: NSButton) {
         onFadeDuringVideoChange(sender.state == .on)
+    }
+
+    @objc private func fadeWhenIdleToggled(_ sender: NSButton) {
+        onFadeWhenIdleChange(sender.state == .on)
+    }
+
+    @objc private func idleMinutesMinus() { applyIdleMinutes(idleMinutesField.integerValue - 1) }
+    @objc private func idleMinutesPlus()  { applyIdleMinutes(idleMinutesField.integerValue + 1) }
+    @objc private func idleMinutesFieldChanged(_ sender: NSTextField) { applyIdleMinutes(sender.integerValue) }
+
+    private func applyIdleMinutes(_ raw: Int) {
+        let minutes = Settings.clampIdleFadeMinutes(raw)
+        idleMinutesField.integerValue = minutes
+        onIdleFadeMinutesChange(minutes)
     }
 
     @objc private func startCollapsedToggled(_ sender: NSButton) {
