@@ -18,6 +18,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController?
     private var layoutEditor: LayoutEditorWindowController?
     private var launcher: LauncherWindowController?
+    /// Fades the keyboard and the launcher while a film plays full screen.
+    private let videoDimmer = VideoDimmer()
+    /// How opaque the keyboard is when shown: faded while a film plays.
+    private var keyboardAlpha: CGFloat { videoDimmer.isDimmed ? VideoDimmer.fadedAlpha : 1 }
 
     // App Nap off, as AllyClicker and SmartNav Lite do. The keyboard has no Dock
     // icon and is never the active application — exactly what App Nap looks for —
@@ -65,6 +69,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                                             alpha: CGFloat(s.launcherAlpha)) { [weak self] in
             self?.showKeyboard()
         }
+        videoDimmer.onChange = { [weak self] dimmed in self?.applyVideoDim(dimmed) }
+        videoDimmer.isEnabled = s.fadeDuringVideo
 
         // Start hidden when launched at login, or when "start collapsed" is enabled.
         if LoginItem.isEnabled || s.startCollapsed {
@@ -156,13 +162,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard animatesShowHide else {
             restingOrigin = nil
             panel.setFrameOrigin(origin)
-            panel.alphaValue = 1
+            panel.alphaValue = keyboardAlpha
             panel.orderFront(nil)
             return
         }
         restingOrigin = origin
+        if !fades { panel.alphaValue = keyboardAlpha }
         if !panel.isVisible {
-            panel.alphaValue = fades ? 0 : 1
+            panel.alphaValue = fades ? 0 : keyboardAlpha
             panel.setFrameOrigin(NSPoint(x: origin.x, y: origin.y - slideDistance(for: panel)))
         }
         panel.orderFront(nil)
@@ -170,7 +177,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = Self.slideDuration
             ctx.timingFunction = Self.showCurve
-            if fades { panel.animator().alphaValue = 1 }
+            if fades { panel.animator().alphaValue = self.keyboardAlpha }
             panel.animator().setFrame(NSRect(origin: origin, size: panel.frame.size), display: true)
         }, completionHandler: { [weak self] in
             guard let self, self.showHideGeneration == generation else { return }
@@ -218,6 +225,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func togglePanel() {
         if keyboardWanted ?? (keyboardPanel()?.isVisible == true) { hideKeyboard() } else { showKeyboard() }
     }
+
+    /// Fade the keyboard and the launcher for a film, or bring them back.
+    /// A keyboard mid-way through showing or hiding is left to that animation,
+    /// which ends at `keyboardAlpha` itself.
+    private func applyVideoDim(_ dimmed: Bool) {
+        let factor: CGFloat = dimmed ? VideoDimmer.fadedAlpha : 1
+        launcher?.setDim(factor, duration: VideoDimmer.transition)
+        guard let panel = keyboardPanel(), panel.isVisible, restingOrigin == nil else { return }
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = VideoDimmer.transition
+            panel.animator().alphaValue = factor
+        }
+    }
+
+    /// Turn the full-screen video fade on or off live (called from Settings).
+    func updateFadeDuringVideo(_ on: Bool) { videoDimmer.isEnabled = on }
 
     /// Apply a new launcher width live (called from Settings).
     func updateLauncherWidth(_ width: Int) { launcher?.setWidth(CGFloat(width)) }
@@ -363,6 +386,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             currentDragCooldownMs: vc.currentDragCooldownMs,
             currentStartCollapsed: vc.currentStartCollapsed,
             currentHideFromCapture: vc.currentHideFromCapture,
+            currentFadeDuringVideo: vc.currentFadeDuringVideo,
             currentShowHideSlide: vc.currentShowHideSlide,
             currentShowHideFade: vc.currentShowHideFade,
             currentTheme: vc.currentTheme,
@@ -391,6 +415,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             onBottomBarHeightChange: { [weak vc] pt in vc?.applyBottomBarHeight(pt) },
             onStartCollapsedChange: { [weak vc] on in vc?.applyStartCollapsed(on) },
             onHideFromCaptureChange: { [weak vc] on in vc?.applyHideFromCapture(on) },
+            onFadeDuringVideoChange: { [weak vc, weak self] on in
+                vc?.applyFadeDuringVideo(on)
+                self?.updateFadeDuringVideo(on)
+            },
             onShowHideSlideChange: { [weak vc] on in vc?.applyShowHideSlide(on) },
             onShowHideFadeChange: { [weak vc] on in vc?.applyShowHideFade(on) },
             onThemeChange: { [weak vc] raw in vc?.applyTheme(raw) },

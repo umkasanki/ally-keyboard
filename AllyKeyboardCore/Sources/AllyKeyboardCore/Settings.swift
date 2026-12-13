@@ -138,6 +138,10 @@ public struct Settings: Codable, Equatable {
     /// recordings; they stay on screen. Off, they can be photographed.
     public var hideFromCapture: Bool
 
+    /// While a film plays full screen, fade the keyboard and the launcher
+    /// almost away until the pointer comes to them.
+    public var fadeDuringVideo: Bool
+
     /// Show and hide the keyboard with a slide up from below. With neither this
     /// nor `showHideFade`, it appears and hides at once.
     public var showHideSlide: Bool
@@ -199,6 +203,7 @@ public struct Settings: Codable, Equatable {
                 dragCooldownMs: Int = 400,
                 startCollapsed: Bool = false,
                 hideFromCapture: Bool = true,
+                fadeDuringVideo: Bool = true,
                 activeLayoutID: UUID = KeyboardLayout.standardID,
                 showHideSlide: Bool = true,
                 showHideFade: Bool = true,
@@ -219,6 +224,7 @@ public struct Settings: Codable, Equatable {
         self.spaceAfterSuggestion = spaceAfterSuggestion
         self.startCollapsed = startCollapsed
         self.hideFromCapture = hideFromCapture
+        self.fadeDuringVideo = fadeDuringVideo
         self.activeLayoutID = activeLayoutID
         self.showHideSlide = showHideSlide
         self.showHideFade = showHideFade
@@ -299,7 +305,7 @@ public struct Settings: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case sizePercent, showSuggestions, learnWords, suggestNextWord, spaceAfterSuggestion, savedPhrases, launcherWidth, launcherOpacityPercent,
              topBarShow, topBarHeight, bottomBarShow, bottomBarHeight,
-             dragToMove, dragCooldownMs, startCollapsed, hideFromCapture, activeLayoutID, showHideSlide, showHideFade, theme,
+             dragToMove, dragCooldownMs, startCollapsed, hideFromCapture, fadeDuringVideo, activeLayoutID, showHideSlide, showHideFade, theme,
              appPanelIconSize, appPanelOpacityPercent, appPanelHiddenApps, appPanelAutoHideSeconds,
              appPanelHoverZoom, appPanelOutlineWidth, appPanelOutlineGap,
              appPanelIconSpacing, appPanelEdgeSpacing
@@ -323,6 +329,7 @@ public struct Settings: Codable, Equatable {
         self.dragCooldownMs = Settings.clampDragCooldown(try c.decodeIfPresent(Int.self, forKey: .dragCooldownMs) ?? 400)
         self.startCollapsed = try c.decodeIfPresent(Bool.self, forKey: .startCollapsed) ?? false
         self.hideFromCapture = try c.decodeIfPresent(Bool.self, forKey: .hideFromCapture) ?? true
+        self.fadeDuringVideo = try c.decodeIfPresent(Bool.self, forKey: .fadeDuringVideo) ?? true
         // Settings saved before there were layouts have no layout at all:
         // that keyboard is Extended, key for key, so an update keeps it.
         // Every save since writes the field (Standard included), so only those

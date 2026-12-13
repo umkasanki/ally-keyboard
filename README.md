@@ -71,6 +71,8 @@ half-height arrows — with AllyKeyboard's suggestions and its one-button hiding
 - **Modifier clicks** — an armed ⇧ makes the next click a ⇧-click; ⌘ ⌥ ⌃ stay
   down for click after click until tapped again: arm ⌘ and click files 1, 3
   and 7 to select all three.
+- **Out of the way of films** — while a video plays full screen, the keyboard
+  and the launcher fade almost away; point at them to bring them back.
 - **Large keys, quiet chrome** — letters bright, service keys dimmed until the
   pointer is on them; a pointing-hand cursor over every key.
 - **Drag any key to move the keyboard**; a plain click still types.

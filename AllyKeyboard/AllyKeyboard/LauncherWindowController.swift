@@ -15,11 +15,15 @@ final class LauncherWindowController {
     let window: NSPanel
     private let onClick: () -> Void
     private var size: CGFloat
+    /// The opacity set in Settings, and the fade a full-screen film puts on it.
+    private var baseAlpha: CGFloat
+    private var dimFactor: CGFloat = 1
     private static let originKey = "AllyKeyboard.launcherOrigin"
 
     init(width: CGFloat = 50, alpha: CGFloat = 1.0, onClick: @escaping () -> Void) {
         self.onClick = onClick
         self.size = width
+        self.baseAlpha = alpha
 
         window = NSPanel(contentRect: NSRect(x: 0, y: 0, width: size, height: size),
                          styleMask: [.borderless, .nonactivatingPanel],
@@ -66,7 +70,17 @@ final class LauncherWindowController {
     }
 
     func setOpacity(_ alpha: CGFloat) {
-        window.alphaValue = alpha
+        baseAlpha = alpha
+        window.alphaValue = baseAlpha * dimFactor
+    }
+
+    /// Fade for a full-screen film (`factor` below 1) or come back (1).
+    func setDim(_ factor: CGFloat, duration: TimeInterval) {
+        dimFactor = factor
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = duration
+            window.animator().alphaValue = baseAlpha * dimFactor
+        }
     }
 
     // MARK: - Position persistence

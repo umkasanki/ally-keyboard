@@ -604,6 +604,13 @@ class ViewController: NSViewController {
 
     var currentHideFromCapture: Bool { settings.hideFromCapture }
 
+    var currentFadeDuringVideo: Bool { settings.fadeDuringVideo }
+
+    func applyFadeDuringVideo(_ on: Bool) {
+        settings.fadeDuringVideo = on
+        settingsStore.save(settings)
+    }
+
     func applyHideFromCapture(_ on: Bool) {
         settings.hideFromCapture = on
         settingsStore.save(settings)

@@ -32,6 +32,7 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
     private let onBottomBarHeightChange: (Int) -> Void
     private let onStartCollapsedChange: (Bool) -> Void
     private let onHideFromCaptureChange: (Bool) -> Void
+    private let onFadeDuringVideoChange: (Bool) -> Void
     private let onShowHideSlideChange: (Bool) -> Void
     private let onShowHideFadeChange: (Bool) -> Void
     private let onThemeChange: (String) -> Void
@@ -89,6 +90,7 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
          currentDragCooldownMs: Int,
          currentStartCollapsed: Bool,
          currentHideFromCapture: Bool,
+         currentFadeDuringVideo: Bool,
          currentShowHideSlide: Bool,
          currentShowHideFade: Bool,
          currentTheme: String,
@@ -117,6 +119,7 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
          onBottomBarHeightChange: @escaping (Int) -> Void,
          onStartCollapsedChange: @escaping (Bool) -> Void,
          onHideFromCaptureChange: @escaping (Bool) -> Void,
+         onFadeDuringVideoChange: @escaping (Bool) -> Void,
          onShowHideSlideChange: @escaping (Bool) -> Void,
          onShowHideFadeChange: @escaping (Bool) -> Void,
          onThemeChange: @escaping (String) -> Void,
@@ -145,6 +148,7 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
         self.onBottomBarHeightChange = onBottomBarHeightChange
         self.onStartCollapsedChange = onStartCollapsedChange
         self.onHideFromCaptureChange = onHideFromCaptureChange
+        self.onFadeDuringVideoChange = onFadeDuringVideoChange
         self.onShowHideSlideChange = onShowHideSlideChange
         self.onShowHideFadeChange = onShowHideFadeChange
         self.onThemeChange = onThemeChange
@@ -192,6 +196,7 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
                 currentDragCooldownMs: currentDragCooldownMs,
                 currentStartCollapsed: currentStartCollapsed,
                 currentHideFromCapture: currentHideFromCapture,
+                currentFadeDuringVideo: currentFadeDuringVideo,
                 currentTheme: currentTheme,
                 currentShowHideSlide: currentShowHideSlide,
                 currentShowHideFade: currentShowHideFade,
@@ -220,6 +225,7 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
                          currentBottomBarShow: Bool, currentBottomBarHeight: Int,
                          currentDragToMove: Bool, currentDragCooldownMs: Int,
                          currentStartCollapsed: Bool, currentHideFromCapture: Bool,
+                         currentFadeDuringVideo: Bool,
                          currentTheme: String,
                          currentShowHideSlide: Bool, currentShowHideFade: Bool,
                          currentAppPanelIcon: Int, currentAppPanelOpacity: Int,
@@ -236,6 +242,7 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
         general.view = makeGeneralView(currentPercent: currentPercent,
                                        currentStartCollapsed: currentStartCollapsed,
                                        currentHideFromCapture: currentHideFromCapture,
+                                       currentFadeDuringVideo: currentFadeDuringVideo,
                                        currentTheme: currentTheme)
 
         let bars = NSTabViewItem(identifier: "bars")
@@ -670,7 +677,8 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
     }
 
     private func makeGeneralView(currentPercent: Int, currentStartCollapsed: Bool,
-                                 currentHideFromCapture: Bool, currentTheme: String) -> NSView {
+                                 currentHideFromCapture: Bool, currentFadeDuringVideo: Bool,
+                                 currentTheme: String) -> NSView {
         let loginCheck = NSButton(checkboxWithTitle: "Launch at login (starts hidden)",
                                   target: self, action: #selector(loginToggled(_:)))
         loginCheck.state = LoginItem.isEnabled ? .on : .off
@@ -682,6 +690,10 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
         let captureCheck = NSButton(checkboxWithTitle: "Hide from screenshots and screen recordings",
                                     target: self, action: #selector(hideFromCaptureToggled(_:)))
         captureCheck.state = currentHideFromCapture ? .on : .off
+
+        let videoCheck = NSButton(checkboxWithTitle: "Fade during full-screen video",
+                                  target: self, action: #selector(fadeDuringVideoToggled(_:)))
+        videoCheck.state = currentFadeDuringVideo ? .on : .off
 
         let fmt = NumberFormatter()
         fmt.numberStyle = .none
@@ -713,6 +725,11 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
             .setting("Screenshots", captureCheck),
             .note("The keyboard stays on screen but is left out of every capture, "
                   + "screen sharing included. Turn it off to photograph the keyboard."),
+            .gap,
+            .setting("Video", videoCheck),
+            .note("While a film plays full screen, the keyboard and the launcher fade "
+                  + "almost away. Point at them to bring them back; they fade again "
+                  + "30 seconds later."),
             .gap,
             .setting("Keyboard size", stepperRow(field: percentField, unit: "%",
                                                  minus: #selector(minusTapped),
@@ -1004,6 +1021,10 @@ final class SettingsWindowController: NSWindowController, NSTextViewDelegate {
 
     @objc private func hideFromCaptureToggled(_ sender: NSButton) {
         onHideFromCaptureChange(sender.state == .on)
+    }
+
+    @objc private func fadeDuringVideoToggled(_ sender: NSButton) {
+        onFadeDuringVideoChange(sender.state == .on)
     }
 
     @objc private func startCollapsedToggled(_ sender: NSButton) {
